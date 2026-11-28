@@ -1,9 +1,13 @@
+import inspect
 from collections.abc import Mapping
 from typing import Any
+
+from Options import OptionError
 from worlds.AutoWorld import World  #type: ignore
+
 from . import items, locations, regions, rules, web_world
 from . import options as terranil_options
-from Options import OptionError
+
 
 class TerraNilWorld(World):
     """Terra Nil is an intricate environmental strategy game about transforming a barren wasteland into a thriving, balanced ecosystem."""
@@ -39,7 +43,12 @@ class TerraNilWorld(World):
         return items.get_filler_item_name(self)
 
     def fill_slot_data(self) -> Mapping[str, Any]:
-        data = self.options.as_dict("climate_goals", "levels_cleared_to_goal", "game_difficulty")
+        ut_options_fields = (
+            field
+            for field in inspect.get_annotations(terranil_options.TerraNilOptions)
+            if not getattr(getattr(self.options, field), "ut_exclude", False)
+        )
+        data = self.options.as_dict(*ut_options_fields)
         data["starting_level"] = self.starting_level
         data["levels_enabled"] = self.levels_enabled
         return data
@@ -52,10 +61,17 @@ class TerraNilWorld(World):
         # if in ut get options from slot data
         re_gen_passthrough = getattr(self.multiworld, "re_gen_passthrough", {})
         if re_gen_passthrough and self.game in re_gen_passthrough:
+            ut_options_fields = (
+                field
+                for field in inspect.get_annotations(terranil_options.TerraNilOptions)
+                if not getattr(getattr(self.options, field), "ut_exclude", False)
+            )
+
             slot_data: dict[str, Any] = re_gen_passthrough[self.game]
-            for key in ["climate_goals", "levels_cleared_to_goal", "game_difficulty"]:
+            for key in ut_options_fields:
                 opt = getattr(self.options, key, None)
-                setattr(self.options, key, opt.from_any(slot_data[key]))
+                if opt is not None:
+                    setattr(self.options, key, opt.from_any(slot_data[key]))
             self.starting_level = slot_data["starting_level"]
             self.levels_enabled = slot_data["levels_enabled"]
         else:
@@ -70,19 +86,19 @@ class TerraNilWorld(World):
                 starting_level = self.random.choice(available_levels)
 
             if self.options.starting_level == "random_temperate":
-                options = list(set(["River Valley", "Hill and Dale", "Polluted Bay", "Abandoned Quarry"]) & set(available_levels))
+                options = sorted({"River Valley", "Hill and Dale", "Polluted Bay", "Abandoned Quarry"} & set(available_levels))
                 if len(options) == 0:
                     raise OptionError("No levels from temperate region enabled, cannot pick random temperate starting level")
                 starting_level = self.random.choice(options)
 
             if self.options.starting_level == "random_tropical":
-                options = list(set(["Desolate Island", "Scorched Caldera"]) & set(available_levels))
+                options = sorted({"Desolate Island", "Scorched Caldera"} & set(available_levels))
                 if len(options) == 0:
                     raise OptionError("No levels from tropical region enabled, cannot pick random tropical starting level")
                 starting_level = self.random.choice(options)
 
             if self.options.starting_level == "random_polar":
-                options = list(set(["Volcanic Glacier"]) & set(available_levels))
+                options = sorted({"Volcanic Glacier"} & set(available_levels))
                 if len(options) == 0:
                     raise OptionError("No levels from polar region enabled, cannot pick random polar starting level")
                 starting_level = self.random.choice(options)
