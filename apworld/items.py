@@ -88,8 +88,7 @@ early_names = {
 
 
 def get_filler_item_name(world: TerraNilWorld) -> str:
-    n = world.random.randint(0, len(filler_names_ids_classification) - 1)
-    return filler_names_ids_classification[n][0]
+    return world.random.choice(filler_names_ids_classification)[0]
 
 
 def create_item(world: TerraNilWorld, name: str) -> TerraNilItem:
@@ -114,7 +113,7 @@ def create_all_items(world: TerraNilWorld) -> None:
     n_fillers = locations - len(pool)
     pool += [world.create_filler() for _ in range(n_fillers)]
 
-    world.multiworld.itempool += pool
+    world.multiworld.itempool += sorted(pool)
 
-    for precollected_item_name in precollected:
+    for precollected_item_name in sorted(precollected):
         world.push_precollected(world.create_item(precollected_item_name))

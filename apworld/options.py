@@ -74,6 +74,7 @@ class StartingLevel(Choice):
     """
 
     display_name = "Starting Level"
+    ut_exclude = True
 
     option_any = 0
     option_random_temperate = 1
@@ -121,6 +122,7 @@ class GameDifficulty(Choice):
     option_environmental_engineer = 3
 
     default = 2
+    ut_exclude = True
 
 @dataclass
 class TerraNilOptions(PerGameCommonOptions):
